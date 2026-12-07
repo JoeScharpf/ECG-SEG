@@ -1,10 +1,12 @@
 """
 Phase 2 boundary / interval metrics for ECG delineation.
 
-Reads test_outputs.npy + test_labels.npy from a run directory and reports:
+Reads predictions from a run directory (test_outputs.npy + test_labels.npy)
+or from explicit --pred / --gt class-index arrays, and reports:
   - overall MeanIoU
   - per-class IoU (bg / P / QRS / T)
   - onset and offset MAE (samples and ms @ 250 Hz) per wave class
+  - per-class detection precision / recall / F1
   - QRS duration / PR / QT interval MAE where matched pairs exist
   - fragmented-segment rate
 
@@ -25,6 +27,11 @@ Usage (from repo root):
   python baseline/eval_boundaries.py \\
       --run-dir baseline/exps/resnet18/mean_teacher_unet/ludb/1over16 \\
       --out baseline/results/resnet18_mean_teacher_unet_ludb_1over16/boundary_metrics.json
+
+  python baseline/eval_boundaries.py \\
+      --pred predictions_groundtruths/predicted_labels/supervised_fcn.npy \\
+      --gt predictions_groundtruths/ground_truth_labels.npy \\
+      --out baseline/results/resnet18_scratch_fcn_ludb_1over16/boundary_metrics.json
 """
 
 from __future__ import annotations
@@ -116,6 +123,23 @@ def samples_to_ms(samples: float) -> float:
     return float(samples) * 1000.0 / FS_HZ
 
 
+def detection_rates(n_tp: int, n_fp: int, n_fn: int) -> dict:
+    precision = float(n_tp / (n_tp + n_fp)) if (n_tp + n_fp) else None
+    recall = float(n_tp / (n_tp + n_fn)) if (n_tp + n_fn) else None
+    if precision is None or recall is None or (precision + recall) == 0:
+        f1 = None
+    else:
+        f1 = float(2.0 * precision * recall / (precision + recall))
+    return {
+        "n_tp": n_tp,
+        "n_fp": n_fp,
+        "n_fn": n_fn,
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+    }
+
+
 def evaluate_run(
     pred: np.ndarray,
     gt: np.ndarray,
@@ -138,6 +162,9 @@ def evaluate_run(
     n_pred_segs = 0
     n_matched = 0
     n_fragmented_pred = 0  # pred segments with no GT match (proxy) + multi-fragment heuristic
+    class_tp: Dict[int, int] = {c: 0 for c in WAVE_CLASSES}
+    class_fp: Dict[int, int] = {c: 0 for c in WAVE_CLASSES}
+    class_fn: Dict[int, int] = {c: 0 for c in WAVE_CLASSES}
 
     for i in range(n):
         gt_segs = mask_to_segments(gt[i])
@@ -154,9 +181,14 @@ def evaluate_run(
 
         matched_by_class: Dict[int, List[Tuple[Segment, Segment]]] = {}
         for c in WAVE_CLASSES:
-            pairs, _, _ = match_segments(gt_segs, pred_segs, c, match_iou)
+            pairs, unmatched_gt, unmatched_pred = match_segments(
+                gt_segs, pred_segs, c, match_iou
+            )
             matched_by_class[c] = pairs
             n_matched += len(pairs)
+            class_tp[c] += len(pairs)
+            class_fp[c] += len(unmatched_pred)
+            class_fn[c] += len(unmatched_gt)
             for g, p in pairs:
                 onset_errs[c].append(abs(p[1] - g[1]))
                 offset_errs[c].append(abs(p[2] - g[2]))
@@ -202,11 +234,24 @@ def evaluate_run(
         return {"n": len(errs), "mae_samples": m, "mae_ms": samples_to_ms(m)}
 
     boundary = {}
+    detection_per_class = {}
+    f1_vals: List[float] = []
     for c in WAVE_CLASSES:
-        boundary[CLASS_NAMES[c]] = {
+        name = CLASS_NAMES[c]
+        boundary[name] = {
             "onset": mae_block(onset_errs[c]),
             "offset": mae_block(offset_errs[c]),
         }
+        rates = detection_rates(class_tp[c], class_fp[c], class_fn[c])
+        detection_per_class[name] = rates
+        if rates["f1"] is not None:
+            f1_vals.append(rates["f1"])
+
+    overall_det = detection_rates(
+        sum(class_tp.values()),
+        sum(class_fp.values()),
+        sum(class_fn.values()),
+    )
 
     return {
         "n_recordings": n,
@@ -222,7 +267,12 @@ def evaluate_run(
             "match_rate_vs_gt": float(n_matched / n_gt_segs) if n_gt_segs else None,
             "extra_pred_fragments": n_fragmented_pred,
             "fragmentation_rate": float(n_fragmented_pred / max(n_pred_segs, 1)),
+            "precision": overall_det["precision"],
+            "recall": overall_det["recall"],
+            "f1": overall_det["f1"],
+            "macro_f1": float(np.mean(f1_vals)) if f1_vals else None,
         },
+        "detection_per_class": detection_per_class,
         "boundary_mae": boundary,
         "intervals": {
             "qrs_duration": mae_block(qrs_dur_errs),
@@ -232,22 +282,28 @@ def evaluate_run(
     }
 
 
+def _as_class_index(arr: np.ndarray, name: str) -> np.ndarray:
+    if arr.ndim == 3:
+        return arr.argmax(axis=1).astype(np.int64)
+    if arr.ndim == 2:
+        return arr.astype(np.int64)
+    raise ValueError(f"Unexpected {name} shape {arr.shape}")
+
+
 def load_pred_gt(run_dir: Path) -> Tuple[np.ndarray, np.ndarray]:
     outputs = np.load(run_dir / "test_outputs.npy")
     labels = np.load(run_dir / "test_labels.npy")
     # outputs: (N,C,T) probs or logits; labels: (N,C,T) one-hot or (N,T)
-    if outputs.ndim == 3:
-        pred = outputs.argmax(axis=1)
-    elif outputs.ndim == 2:
-        pred = outputs.astype(np.int64)
-    else:
-        raise ValueError(f"Unexpected test_outputs shape {outputs.shape}")
-    if labels.ndim == 3:
-        gt = labels.argmax(axis=1)
-    elif labels.ndim == 2:
-        gt = labels.astype(np.int64)
-    else:
-        raise ValueError(f"Unexpected test_labels shape {labels.shape}")
+    pred = _as_class_index(outputs, "test_outputs")
+    gt = _as_class_index(labels, "test_labels")
+    if pred.shape != gt.shape:
+        raise ValueError(f"pred {pred.shape} != gt {gt.shape}")
+    return pred, gt
+
+
+def load_pred_gt_arrays(pred_path: Path, gt_path: Path) -> Tuple[np.ndarray, np.ndarray]:
+    pred = _as_class_index(np.load(pred_path), str(pred_path))
+    gt = _as_class_index(np.load(gt_path), str(gt_path))
     if pred.shape != gt.shape:
         raise ValueError(f"pred {pred.shape} != gt {gt.shape}")
     return pred, gt
@@ -258,8 +314,20 @@ def main() -> None:
     parser.add_argument(
         "--run-dir",
         type=Path,
-        required=True,
+        default=None,
         help="Directory with test_outputs.npy and test_labels.npy",
+    )
+    parser.add_argument(
+        "--pred",
+        type=Path,
+        default=None,
+        help="Class-index or one-hot prediction array (.npy)",
+    )
+    parser.add_argument(
+        "--gt",
+        type=Path,
+        default=None,
+        help="Class-index or one-hot ground-truth array (.npy)",
     )
     parser.add_argument(
         "--out",
@@ -281,10 +349,22 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    run_dir = args.run_dir.resolve()
-    pred, gt = load_pred_gt(run_dir)
+    if args.run_dir is not None and (args.pred is not None or args.gt is not None):
+        raise SystemExit("Use either --run-dir or both --pred and --gt, not both.")
+    if args.run_dir is not None:
+        run_dir = args.run_dir.resolve()
+        pred, gt = load_pred_gt(run_dir)
+        source = str(run_dir)
+    elif args.pred is not None and args.gt is not None:
+        pred_path = args.pred.resolve()
+        gt_path = args.gt.resolve()
+        pred, gt = load_pred_gt_arrays(pred_path, gt_path)
+        source = f"pred={pred_path}; gt={gt_path}"
+    else:
+        raise SystemExit("Provide --run-dir, or both --pred and --gt.")
+
     report = evaluate_run(pred, gt, match_iou=args.match_iou, beat_window=args.beat_window)
-    report["run_dir"] = str(run_dir)
+    report["run_dir"] = source
 
     text = json.dumps(report, indent=2)
     print(text)

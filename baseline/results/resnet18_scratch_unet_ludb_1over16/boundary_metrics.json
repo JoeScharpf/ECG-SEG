@@ -1,0 +1,108 @@
+{
+  "n_recordings": 474,
+  "signal_length": 2500,
+  "fs_hz": 250.0,
+  "match_iou_threshold": 0.1,
+  "beat_window_samples": 250,
+  "pixel_iou": {
+    "background": 0.9113079586051547,
+    "P": 0.7323052969468172,
+    "QRS": 0.8411698677974557,
+    "T": 0.8094748117543388,
+    "mean": 0.8235644837759416
+  },
+  "detection": {
+    "n_gt_segments": 11657,
+    "n_pred_segments": 11685,
+    "n_matched_pairs": 11202,
+    "match_rate_vs_gt": 0.9609676589173887,
+    "extra_pred_fragments": 219,
+    "fragmentation_rate": 0.018741976893453145,
+    "precision": 0.9586649550706033,
+    "recall": 0.9609676589173887,
+    "f1": 0.9598149258846714,
+    "macro_f1": 0.9569711745268356
+  },
+  "detection_per_class": {
+    "P": {
+      "n_tp": 3129,
+      "n_fp": 263,
+      "n_fn": 302,
+      "precision": 0.9224646226415094,
+      "recall": 0.911979014864471,
+      "f1": 0.917191851091895
+    },
+    "QRS": {
+      "n_tp": 4288,
+      "n_fp": 65,
+      "n_fn": 41,
+      "precision": 0.9850677693544682,
+      "recall": 0.9905289905289906,
+      "f1": 0.9877908316056209
+    },
+    "T": {
+      "n_tp": 3785,
+      "n_fp": 155,
+      "n_fn": 112,
+      "precision": 0.9606598984771574,
+      "recall": 0.9712599435463177,
+      "f1": 0.965930840882991
+    }
+  },
+  "boundary_mae": {
+    "P": {
+      "onset": {
+        "n": 3129,
+        "mae_samples": 2.4675615212527964,
+        "mae_ms": 9.870246085011185
+      },
+      "offset": {
+        "n": 3129,
+        "mae_samples": 2.4928092042186,
+        "mae_ms": 9.9712368168744
+      }
+    },
+    "QRS": {
+      "onset": {
+        "n": 4288,
+        "mae_samples": 1.828125,
+        "mae_ms": 7.3125
+      },
+      "offset": {
+        "n": 4288,
+        "mae_samples": 2.030550373134328,
+        "mae_ms": 8.122201492537313
+      }
+    },
+    "T": {
+      "onset": {
+        "n": 3785,
+        "mae_samples": 4.440422721268164,
+        "mae_ms": 17.761690885072657
+      },
+      "offset": {
+        "n": 3785,
+        "mae_samples": 3.628005284015852,
+        "mae_ms": 14.512021136063408
+      }
+    }
+  },
+  "intervals": {
+    "qrs_duration": {
+      "n": 4288,
+      "mae_samples": 3.050373134328358,
+      "mae_ms": 12.201492537313431
+    },
+    "pr": {
+      "n": 3572,
+      "mae_samples": 3.050111982082867,
+      "mae_ms": 12.200447928331467
+    },
+    "qt": {
+      "n": 4232,
+      "mae_samples": 4.464555765595463,
+      "mae_ms": 17.858223062381853
+    }
+  },
+  "run_dir": "/Users/josephscharpf/Desktop/ecg/baseline/exps/resnet18/scratch_unet/ludb/1over16"
+}
