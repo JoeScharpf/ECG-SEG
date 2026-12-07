@@ -1,0 +1,108 @@
+{
+  "n_recordings": 474,
+  "signal_length": 2500,
+  "fs_hz": 250.0,
+  "match_iou_threshold": 0.1,
+  "beat_window_samples": 250,
+  "pixel_iou": {
+    "background": 0.8252151616499442,
+    "P": 0.5302997432837979,
+    "QRS": 0.633874659400545,
+    "T": 0.7019204189639487,
+    "mean": 0.6728274958245589
+  },
+  "detection": {
+    "n_gt_segments": 11657,
+    "n_pred_segments": 11092,
+    "n_matched_pairs": 10799,
+    "match_rate_vs_gt": 0.9263961568156472,
+    "extra_pred_fragments": 13,
+    "fragmentation_rate": 0.0011720158672917419,
+    "precision": 0.9735845654525784,
+    "recall": 0.9263961568156472,
+    "f1": 0.9494043694228318,
+    "macro_f1": 0.9453935356753211
+  },
+  "detection_per_class": {
+    "P": {
+      "n_tp": 2912,
+      "n_fp": 178,
+      "n_fn": 519,
+      "precision": 0.9423948220064725,
+      "recall": 0.8487321480617895,
+      "f1": 0.8931145529826714
+    },
+    "QRS": {
+      "n_tp": 4207,
+      "n_fp": 50,
+      "n_fn": 122,
+      "precision": 0.9882546394174301,
+      "recall": 0.9718179718179718,
+      "f1": 0.9799673887724202
+    },
+    "T": {
+      "n_tp": 3680,
+      "n_fp": 65,
+      "n_fn": 217,
+      "precision": 0.9826435246995995,
+      "recall": 0.9443161406209905,
+      "f1": 0.9630986652708715
+    }
+  },
+  "boundary_mae": {
+    "P": {
+      "onset": {
+        "n": 2912,
+        "mae_samples": 6.543956043956044,
+        "mae_ms": 26.175824175824175
+      },
+      "offset": {
+        "n": 2912,
+        "mae_samples": 6.393543956043956,
+        "mae_ms": 25.574175824175825
+      }
+    },
+    "QRS": {
+      "onset": {
+        "n": 4207,
+        "mae_samples": 5.58188733063941,
+        "mae_ms": 22.32754932255764
+      },
+      "offset": {
+        "n": 4207,
+        "mae_samples": 5.515331590206798,
+        "mae_ms": 22.06132636082719
+      }
+    },
+    "T": {
+      "onset": {
+        "n": 3680,
+        "mae_samples": 7.092119565217391,
+        "mae_ms": 28.368478260869566
+      },
+      "offset": {
+        "n": 3680,
+        "mae_samples": 6.507880434782609,
+        "mae_ms": 26.031521739130437
+      }
+    }
+  },
+  "intervals": {
+    "qrs_duration": {
+      "n": 4207,
+      "mae_samples": 5.727596862372237,
+      "mae_ms": 22.910387449488947
+    },
+    "pr": {
+      "n": 3381,
+      "mae_samples": 5.388642413487134,
+      "mae_ms": 21.554569653948537
+    },
+    "qt": {
+      "n": 4132,
+      "mae_samples": 6.921829622458858,
+      "mae_ms": 27.68731848983543
+    }
+  },
+  "run_dir": "pred=/Users/josephscharpf/Desktop/ecg/predictions_groundtruths/predicted_labels/supervised_fcn.npy; gt=/Users/josephscharpf/Desktop/ecg/predictions_groundtruths/ground_truth_labels.npy"
+}

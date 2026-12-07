@@ -17,7 +17,37 @@
     "n_matched_pairs": 11458,
     "match_rate_vs_gt": 0.9829287123616711,
     "extra_pred_fragments": 452,
-    "fragmentation_rate": 0.03724149295542556
+    "fragmentation_rate": 0.03724149295542556,
+    "precision": 0.944055367883332,
+    "recall": 0.9829287123616711,
+    "f1": 0.9630999411616374,
+    "macro_f1": 0.9608258092973362
+  },
+  "detection_per_class": {
+    "P": {
+      "n_tp": 3261,
+      "n_fp": 322,
+      "n_fn": 170,
+      "precision": 0.9101311749930227,
+      "recall": 0.9504517633343049,
+      "f1": 0.9298545765611634
+    },
+    "QRS": {
+      "n_tp": 4323,
+      "n_fp": 27,
+      "n_fn": 6,
+      "precision": 0.9937931034482759,
+      "recall": 0.9986139986139986,
+      "f1": 0.9961977186311787
+    },
+    "T": {
+      "n_tp": 3874,
+      "n_fp": 330,
+      "n_fn": 23,
+      "precision": 0.9215033301617507,
+      "recall": 0.9940980241211188,
+      "f1": 0.9564251326996668
+    }
   },
   "boundary_mae": {
     "P": {
@@ -74,5 +104,5 @@
       "mae_ms": 15.7987012987013
     }
   },
-  "run_dir": "/Users/josephscharpf/Desktop/safe/baseline/exps/resnet18/mean_teacher_boundary_unet/ludb/1over16"
+  "run_dir": "/Users/josephscharpf/Desktop/ecg/baseline/exps/resnet18/mean_teacher_boundary_unet/ludb/1over16"
 }
