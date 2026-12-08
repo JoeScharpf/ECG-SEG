@@ -77,6 +77,7 @@ class UNetHead(nn.Module):
         kernel_size: int = 3,
         dropout_ratio: float = 0.1,
         align_corners: bool = False,
+        use_skips: bool = True,
         norm_layer: Callable[..., nn.Module] = nn.BatchNorm1d,
         act_layer: Callable[..., nn.Module] = nn.ReLU,
     ):
@@ -91,6 +92,7 @@ class UNetHead(nn.Module):
 
         self.num_classes = num_classes
         self.align_corners = align_corners
+        self.use_skips = bool(use_skips)
         self.num_stages = len(channels)
 
         # Decode from deepest (in_channels[-1]) to shallowest (in_channels[0]).
@@ -99,9 +101,10 @@ class UNetHead(nn.Module):
         self.decoder_blocks = nn.ModuleList()
         prev_channels = in_channels[-1]
         for stage, skip_ch in enumerate(skip_channels):
+            block_in = prev_channels + skip_ch if self.use_skips else prev_channels
             self.decoder_blocks.append(
                 _DoubleConv(
-                    in_channels=prev_channels + skip_ch,
+                    in_channels=block_in,
                     out_channels=channels[stage],
                     kernel_size=kernel_size,
                     norm_layer=norm_layer,
@@ -127,7 +130,8 @@ class UNetHead(nn.Module):
                 mode="linear",
                 align_corners=self.align_corners,
             )
-            x = torch.cat([x, skip], dim=1)
+            if self.use_skips:
+                x = torch.cat([x, skip], dim=1)
             x = block(x)
         if self.dropout is not None:
             x = self.dropout(x)
