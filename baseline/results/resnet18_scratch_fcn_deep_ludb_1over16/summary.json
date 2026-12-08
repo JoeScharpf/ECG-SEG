@@ -1,0 +1,12 @@
+{
+  "run_dir": "baseline/exps/resnet18/scratch_fcn_deep/ludb/1over16",
+  "epochs_logged": 100,
+  "best_valid_loss": 0.29533533943005097,
+  "best_valid_loss_epoch": 87,
+  "best_valid_mean_iou": 0.6691190004348755,
+  "best_valid_mean_iou_epoch": 96,
+  "test_mean_iou": 0.6728,
+  "total_trainable_params": 4620100,
+  "decode_head_params": 776196,
+  "results_dir": "baseline/results/resnet18_scratch_fcn_deep_ludb_1over16"
+}
